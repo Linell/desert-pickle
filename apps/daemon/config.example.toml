@@ -1,0 +1,48 @@
+# Desert Pickle Daemon Configuration
+#
+# Copy this file to ~/.desert-pickle/config.toml
+# or specify a custom path with --config flag or DESERT_PICKLE_CONFIG env var.
+#
+# All values shown are defaults. Uncomment and modify as needed.
+
+[database]
+# Path to SQLite database file
+# path = "~/.desert-pickle/notes.db"
+
+[attachments]
+# Directory for managed attachment files
+# directory = "~/.desert-pickle/attachments"
+
+[server]
+# HTTP server bind address (for Inngest webhook)
+# address = "127.0.0.1:8690"
+
+[inngest]
+# Inngest app ID (must be unique per instance)
+# app_id = "desert-pickle-daemon"
+
+# Development mode (true for local Inngest dev server)
+# dev = true
+
+# For production, set INNGEST_EVENT_KEY and INNGEST_SIGNING_KEY env vars
+
+[sync]
+# Cron expression for sync frequency
+# cron = "*/5 * * * *"
+
+[write]
+# Default Apple Notes account for new notes
+# default_account = "iCloud"
+
+# Default folder for new notes
+# default_folder = "Notes"
+
+# Maximum bytes for append operations (0 = unlimited)
+# max_append_bytes = 0
+
+# HTML separator for append mode (empty = no separator)
+# append_separator = ""
+
+[log]
+# Log level: debug, info, warn, error
+# level = "info"

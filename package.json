@@ -1,0 +1,26 @@
+{
+  "name": "desert-pickle",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -n daemon,api -c blue,green \"pnpm run dev:daemon\" \"pnpm run dev:api\"",
+    "dev:daemon": "cd apps/daemon && go run .",
+    "dev:api": "pnpm --filter @desert-pickle/api dev",
+    "build": "turbo build",
+    "build:daemon": "cd apps/daemon && go build -o desert-pickle-daemon .",
+    "test": "turbo test",
+    "lint": "turbo lint",
+    "typecheck": "turbo typecheck",
+    "clean": "turbo clean && rm -rf node_modules"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prettier": "^3.4.2",
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2"
+  },
+  "packageManager": "pnpm@9.15.1",
+  "engines": {
+    "node": ">=22"
+  }
+}
