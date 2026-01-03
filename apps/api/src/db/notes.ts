@@ -1,7 +1,7 @@
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
-import { paths } from "../env.js";
+import { paths } from "../env";
 
 /**
  * Read-only schema definitions for notes.db
@@ -50,8 +50,9 @@ let _notesDb: ReturnType<typeof drizzle<typeof notesSchema>> | null = null;
 
 export function getNotesDb() {
   if (_notesDb === null) {
+    // Note: libsql doesn't support ?mode=ro, but we only read from this db
     const client = createClient({
-      url: `file:${paths.notesDb}?mode=ro`, // Read-only mode
+      url: `file:${paths.notesDb}`,
     });
     _notesDb = drizzle(client, { schema: notesSchema });
   }

@@ -1,5 +1,5 @@
 import { sqliteTable, text, integer, blob } from "drizzle-orm/sqlite-core";
-import { entities } from "./entities.js";
+import { entities } from "./entities";
 
 /**
  * Vector embeddings for semantic search.

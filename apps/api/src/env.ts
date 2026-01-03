@@ -22,8 +22,8 @@ const envSchema = z.object({
   // Inngest dev mode (defaults to true for local development)
   INNGEST_DEV: booleanString.default("true"),
 
-  // OpenAI (optional for now, required for LLM features)
-  OPENAI_API_KEY: z.string().optional(),
+  // OpenAI (required for embeddings)
+  OPENAI_API_KEY: z.string().min(1, "OPENAI_API_KEY is required"),
 });
 
 function loadEnv() {

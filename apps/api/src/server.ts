@@ -1,10 +1,10 @@
 import { createServer, type IncomingMessage, type ServerResponse, type Server } from "node:http";
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { serve } from "inngest/node";
-import { appRouter, createContext } from "./trpc/index.js";
-import { knowledgeDb, getNotesDb } from "./db/index.js";
-import { inngest, functions } from "./inngest/index.js";
-import { env } from "./env.js";
+import { appRouter, createContext } from "./trpc";
+import { knowledgeDb, getNotesDb } from "./db";
+import { inngest, functions } from "./inngest";
+import { env } from "./env";
 
 // CORS headers for Electron renderer access
 const corsHeaders: Record<string, string> = {

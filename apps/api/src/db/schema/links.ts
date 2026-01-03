@@ -1,5 +1,5 @@
 import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
-import { entities } from "./entities.js";
+import { entities } from "./entities";
 
 /**
  * Links are edges connecting entities in the knowledge graph.

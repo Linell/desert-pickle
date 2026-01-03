@@ -1,6 +1,6 @@
 import { initTRPC } from "@trpc/server";
-import type { Context } from "../context.js";
-import { healthRouter } from "./health.js";
+import type { Context } from "../context";
+import { healthRouter } from "./health";
 
 const t = initTRPC.context<Context>().create();
 

@@ -1,5 +1,5 @@
-import type { KnowledgeDb } from "../db/knowledge.js";
-import type { NotesDb } from "../db/notes.js";
+import type { KnowledgeDb } from "../db/knowledge";
+import type { NotesDb } from "../db/notes";
 
 export interface Context {
   knowledgeDb: KnowledgeDb;

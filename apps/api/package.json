@@ -11,6 +11,7 @@
     "clean": "rm -rf dist",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
@@ -19,6 +20,7 @@
     "@trpc/server": "^11.0.0-rc.648",
     "drizzle-orm": "^0.38.3",
     "inngest": "^3.27.5",
+    "openai": "^6.15.0",
     "zod": "^3.24.1"
   },
   "devDependencies": {
