@@ -1,4 +1,5 @@
 import { Inngest, EventSchemas } from "inngest";
+import { extendedTracesMiddleware } from "inngest/experimental";
 import {
   NOTE_EVENTS,
   ATTACHMENT_EVENTS,
@@ -27,4 +28,5 @@ type Events = {
 export const inngest = new Inngest({
   id: "desert-pickle-api",
   schemas: new EventSchemas().fromRecord<Events>(),
+  middleware: [extendedTracesMiddleware()]
 });
