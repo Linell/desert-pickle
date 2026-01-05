@@ -3,9 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "concurrently -n daemon,api -c blue,green \"pnpm run dev:daemon\" \"pnpm run dev:api\"",
+    "dev": "concurrently -n daemon,api,web -c blue,green,magenta \"pnpm run dev:daemon\" \"pnpm run dev:api\" \"pnpm run dev:web\"",
     "dev:daemon": "cd apps/daemon && go run .",
     "dev:api": "pnpm --filter @desert-pickle/api dev",
+    "dev:web": "pnpm --filter @desert-pickle/web dev",
     "build": "turbo build",
     "build:daemon": "cd apps/daemon && go build -o desert-pickle-daemon .",
     "test": "turbo test",
