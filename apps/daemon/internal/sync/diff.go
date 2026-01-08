@@ -1,6 +1,7 @@
 package sync
 
 import (
+	"encoding/json"
 	"time"
 
 	"desert-pickle/internal/notes"
@@ -62,6 +63,24 @@ func ToStoreNote(n notes.Note, syncedAt time.Time) store.Note {
 		attachmentIDs[i] = a.ID
 	}
 
+	// Serialize tags to JSON
+	var tagsJSON *string
+	if len(n.Tags) > 0 {
+		if data, err := json.Marshal(n.Tags); err == nil {
+			s := string(data)
+			tagsJSON = &s
+		}
+	}
+
+	// Serialize note links to JSON
+	var noteLinksJSON *string
+	if len(n.NoteLinks) > 0 {
+		if data, err := json.Marshal(n.NoteLinks); err == nil {
+			s := string(data)
+			noteLinksJSON = &s
+		}
+	}
+
 	return store.Note{
 		ID:                n.ID,
 		Title:             n.Title,
@@ -77,6 +96,8 @@ func ToStoreNote(n notes.Note, syncedAt time.Time) store.Note {
 		Shared:            n.Shared,
 		PasswordProtected: n.PasswordProtected,
 		Locked:            n.Locked,
+		Tags:              tagsJSON,
+		NoteLinks:         noteLinksJSON,
 	}
 }
 

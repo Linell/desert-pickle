@@ -21,6 +21,8 @@ type Note struct {
 	PasswordProtected bool
 	Locked            bool
 	Attachments       []Attachment
+	Tags              []string   // Extracted hashtags (e.g., ["daily", "work"])
+	NoteLinks         []NoteLink // Links to other notes
 }
 
 // Attachment represents an attachment on a note.

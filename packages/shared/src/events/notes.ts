@@ -26,7 +26,18 @@ export const ATTACHMENT_EVENTS = {
 
 // Event data types
 
-/** Payload for note lifecycle events (created, updated, deleted) */
+/** Represents a link from one note to another */
+export interface NoteLink {
+  target_note_id: string; // x-coredata:// format ID of target note
+  target_guid: string; // UUID of target note
+  display_text: string; // How the link appears in the note
+}
+
+/**
+ * Payload for note lifecycle events (created, updated, deleted).
+ * Note: Tags and note links are stored in notes.db, not sent in events.
+ * Use the notes database to retrieve tags/links after receiving events.
+ */
 export interface NoteEventData {
   note_id: string;
   title: string;

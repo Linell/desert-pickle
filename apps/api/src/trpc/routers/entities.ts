@@ -63,8 +63,8 @@ export const entitiesRouter = t.router({
         });
       }
 
-      // Get outgoing links (from this entity)
-      const outgoingLinks = await ctx.knowledgeDb
+      // Get outgoing links (from this entity) with target entity details
+      const outgoingLinksRaw = await ctx.knowledgeDb
         .select({
           id: links.id,
           toEntityId: links.toEntityId,
@@ -72,12 +72,26 @@ export const entitiesRouter = t.router({
           source: links.source,
           context: links.context,
           strength: links.strength,
+          targetName: entities.name,
+          targetKind: entities.kind,
         })
         .from(links)
+        .leftJoin(entities, eq(links.toEntityId, entities.id))
         .where(eq(links.fromEntityId, input.id));
 
-      // Get incoming links (to this entity)
-      const incomingLinks = await ctx.knowledgeDb
+      const outgoingLinks = outgoingLinksRaw.map((link) => ({
+        id: link.id,
+        toEntityId: link.toEntityId,
+        toEntityName: link.targetName,
+        toEntityKind: link.targetKind,
+        linkType: link.linkType,
+        source: link.source,
+        context: link.context,
+        strength: link.strength,
+      }));
+
+      // Get incoming links (to this entity) with source entity details
+      const incomingLinksRaw = await ctx.knowledgeDb
         .select({
           id: links.id,
           fromEntityId: links.fromEntityId,
@@ -85,9 +99,23 @@ export const entitiesRouter = t.router({
           source: links.source,
           context: links.context,
           strength: links.strength,
+          sourceName: entities.name,
+          sourceKind: entities.kind,
         })
         .from(links)
+        .leftJoin(entities, eq(links.fromEntityId, entities.id))
         .where(eq(links.toEntityId, input.id));
+
+      const incomingLinks = incomingLinksRaw.map((link) => ({
+        id: link.id,
+        fromEntityId: link.fromEntityId,
+        fromEntityName: link.sourceName,
+        fromEntityKind: link.sourceKind,
+        linkType: link.linkType,
+        source: link.source,
+        context: link.context,
+        strength: link.strength,
+      }));
 
       // Get tags
       const entityTags = await ctx.knowledgeDb

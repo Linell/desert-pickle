@@ -19,7 +19,7 @@ const (
 )
 
 // NoteEvent is the payload for note lifecycle events.
-// Kept minimal - handlers fetch full data from DB when needed.
+// Events are lightweight notifications - tags and links are stored in the database.
 type NoteEvent inngestgo.GenericEvent[NoteEventData]
 
 type NoteEventData struct {

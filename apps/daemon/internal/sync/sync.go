@@ -22,6 +22,7 @@ type Result struct {
 }
 
 // NoteChange represents a single note change for event emission.
+// Note: Tags and NoteLinks are stored in the database, not sent in events.
 type NoteChange struct {
 	ID       string
 	Title    string
@@ -84,8 +85,8 @@ func Run(ctx context.Context, db *store.DB, fileStore *files.Store, syncID strin
 // fetchAndComputeDiff fetches manifests from Apple Notes and DB, then computes the diff.
 // Returns the diff and a set of existing note IDs.
 func fetchAndComputeDiff(ctx context.Context, db *store.DB, log *slog.Logger) (Diff, map[string]bool, error) {
-	log.Info("fetching manifest from Apple Notes")
-	manifest, err := notes.FetchManifest(ctx)
+	log.Info("fetching manifest from Apple Notes (fast)")
+	manifest, err := notes.FetchManifestFast(ctx)
 	if err != nil {
 		return Diff{}, nil, err
 	}
@@ -128,9 +129,141 @@ func processChangedNotes(
 	}
 	log.Info("fetched notes", "count", len(fetchedNotes))
 
+	// Fetch inline attachments (tags and note links) for the changed notes
+	inlineAttachments := fetchInlineAttachments(ctx, toFetch, log)
+
+	// Attach tags and note links to each note (batched for efficiency)
+	attachInlineDataBatched(ctx, fetchedNotes, inlineAttachments, log)
+
 	for _, n := range fetchedNotes {
 		processNote(ctx, db, fileStore, n, existingNoteIDs, syncedAt, log, emitter, result)
 	}
+}
+
+// fetchInlineAttachments retrieves tags and note links from Apple Notes database.
+func fetchInlineAttachments(ctx context.Context, noteIDs []string, log *slog.Logger) map[string][]notes.InlineAttachment {
+	adb, err := notes.OpenAppleNotesDB(ctx)
+	if err != nil {
+		log.Warn("failed to open Apple Notes database for inline attachments", "error", err)
+		return nil
+	}
+	defer adb.Close()
+
+	attachments, err := adb.FetchInlineAttachmentsForNotes(ctx, noteIDs)
+	if err != nil {
+		log.Warn("failed to fetch inline attachments", "error", err)
+		return nil
+	}
+
+	log.Info("fetched inline attachments", "notes_with_attachments", len(attachments))
+	return attachments
+}
+
+// attachInlineDataBatched extracts tags and note links for all notes in a single pass.
+// Opens the Apple Notes database once for resolving all note links.
+func attachInlineDataBatched(ctx context.Context, fetchedNotes []notes.Note, inlineAttachments map[string][]notes.InlineAttachment, log *slog.Logger) {
+	if inlineAttachments == nil {
+		return
+	}
+
+	// First pass: extract tags and collect raw note links
+	allRawLinks := make(map[string][]notes.NoteLink) // noteID -> raw links
+	for i := range fetchedNotes {
+		n := &fetchedNotes[i]
+		attachments, ok := inlineAttachments[n.ID]
+		if !ok || len(attachments) == 0 {
+			continue
+		}
+
+		// Extract tags (no DB needed)
+		n.Tags = notes.ExtractTags(attachments)
+
+		// Extract raw note links (no DB needed)
+		rawLinks := notes.ExtractNoteLinks(attachments)
+		if len(rawLinks) > 0 {
+			allRawLinks[n.ID] = rawLinks
+		}
+	}
+
+	// If no note links to resolve, we're done
+	if len(allRawLinks) == 0 {
+		return
+	}
+
+	// Open database once to resolve all note links
+	adb, err := notes.OpenAppleNotesDB(ctx)
+	if err != nil {
+		log.Warn("failed to open Apple Notes database for resolving links", "error", err)
+		// Fall back to unresolved links
+		for i := range fetchedNotes {
+			if rawLinks, ok := allRawLinks[fetchedNotes[i].ID]; ok {
+				fetchedNotes[i].NoteLinks = rawLinks
+			}
+		}
+		return
+	}
+	defer adb.Close()
+
+	// Collect all unique GUIDs across all notes
+	allGUIDs := make(map[string]bool)
+	for _, rawLinks := range allRawLinks {
+		for _, link := range rawLinks {
+			allGUIDs[link.TargetGUID] = true
+		}
+	}
+
+	// Batch resolve all GUIDs to note IDs
+	guidToNoteID := make(map[string]string)
+	if len(allGUIDs) > 0 {
+		guids := make([]string, 0, len(allGUIDs))
+		for guid := range allGUIDs {
+			guids = append(guids, guid)
+		}
+
+		// Use the database to resolve GUIDs
+		resolved, err := adb.ResolveNoteLinkTargets(ctx, guidsToLinks(guids))
+		if err != nil {
+			log.Warn("failed to resolve note link targets", "error", err)
+		} else {
+			for _, link := range resolved {
+				if link.TargetNoteID != "" {
+					guidToNoteID[link.TargetGUID] = link.TargetNoteID
+				}
+			}
+		}
+	}
+
+	// Second pass: attach resolved links to notes
+	for i := range fetchedNotes {
+		n := &fetchedNotes[i]
+		rawLinks, ok := allRawLinks[n.ID]
+		if !ok {
+			continue
+		}
+
+		// Resolve the links using our cached mapping
+		resolvedLinks := make([]notes.NoteLink, len(rawLinks))
+		for j, link := range rawLinks {
+			resolvedLinks[j] = link
+			if noteID, ok := guidToNoteID[link.TargetGUID]; ok {
+				resolvedLinks[j].TargetNoteID = noteID
+			}
+		}
+		n.NoteLinks = resolvedLinks
+
+		if len(n.Tags) > 0 || len(n.NoteLinks) > 0 {
+			log.Debug("attached inline data", "note_id", n.ID, "tags", len(n.Tags), "links", len(n.NoteLinks))
+		}
+	}
+}
+
+// guidsToLinks converts a list of GUIDs to NoteLinks for resolution.
+func guidsToLinks(guids []string) []notes.NoteLink {
+	links := make([]notes.NoteLink, len(guids))
+	for i, guid := range guids {
+		links[i] = notes.NoteLink{TargetGUID: guid}
+	}
+	return links
 }
 
 // attachmentFileOp represents a file operation to perform after transaction.
@@ -421,6 +554,7 @@ func copyAttachmentFile(fileStore *files.Store, noteID string, a notes.Attachmen
 }
 
 // emitNoteEvent emits a note change event.
+// Note: Tags and NoteLinks are stored in the database, not sent in events.
 func emitNoteEvent(ctx context.Context, emitter EventEmitter, eventType string, n notes.Note, log *slog.Logger) {
 	if emitter == nil {
 		return

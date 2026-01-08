@@ -19,14 +19,20 @@ const (
 
 // appleScriptDateHelpers contains reusable AppleScript functions for date formatting.
 // These are appended to scripts that need date serialization.
+// Note: We convert to UTC by adjusting for the local timezone offset.
 const appleScriptDateHelpers = `
 on formatDate(d)
-	set y to year of d as string
-	set m to my padNum(month of d as integer)
-	set dy to my padNum(day of d)
-	set h to my padNum(hours of d)
-	set mn to my padNum(minutes of d)
-	set s to my padNum(seconds of d)
+	-- time to GMT returns negative seconds for timezones west of UTC (e.g., -28800 for PST)
+	-- To convert local to UTC: UTC = local - (time to GMT)
+	-- Example: 1:54 PM PST - (-8 hours) = 1:54 PM + 8 hours = 9:54 PM UTC
+	set utcDate to d - (time to GMT)
+
+	set y to year of utcDate as string
+	set m to my padNum(month of utcDate as integer)
+	set dy to my padNum(day of utcDate)
+	set h to my padNum(hours of utcDate)
+	set mn to my padNum(minutes of utcDate)
+	set s to my padNum(seconds of utcDate)
 	return y & "-" & m & "-" & dy & "T" & h & ":" & mn & ":" & s & "Z"
 end formatDate
 

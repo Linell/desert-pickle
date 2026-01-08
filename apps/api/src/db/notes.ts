@@ -23,6 +23,8 @@ export const notes = sqliteTable("notes", {
   shared: integer("shared").default(0),
   passwordProtected: integer("password_protected").default(0),
   locked: integer("locked").default(0),
+  tags: text("tags"), // JSON array of tag strings
+  noteLinks: text("note_links"), // JSON array of note link objects
 });
 
 export const attachments = sqliteTable("attachments", {

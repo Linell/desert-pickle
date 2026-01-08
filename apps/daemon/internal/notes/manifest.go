@@ -3,6 +3,7 @@ package notes
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 )
 
@@ -12,8 +13,28 @@ type ManifestEntry struct {
 	ModifiedAt time.Time
 }
 
-// FetchManifest retrieves only note IDs and modification dates from Apple Notes.
-// This is much faster than FetchAll since it skips body content and attachments.
+// FetchManifestFast retrieves note IDs and modification dates using SQLite.
+// This is significantly faster than AppleScript (~15ms vs ~800ms).
+// Falls back to AppleScript if SQLite access fails.
+func FetchManifestFast(ctx context.Context) ([]ManifestEntry, error) {
+	adb, err := OpenAppleNotesDB(ctx)
+	if err != nil {
+		slog.Warn("failed to open Apple Notes database, falling back to AppleScript", "error", err)
+		return FetchManifest(ctx)
+	}
+	defer adb.Close()
+
+	entries, err := adb.FetchManifestFast(ctx)
+	if err != nil {
+		slog.Warn("failed to fetch manifest via SQLite, falling back to AppleScript", "error", err)
+		return FetchManifest(ctx)
+	}
+
+	return entries, nil
+}
+
+// FetchManifest retrieves only note IDs and modification dates from Apple Notes via AppleScript.
+// This is the fallback method when SQLite access fails.
 // Notes in "Recently Deleted" are excluded so they get soft-deleted in our DB.
 func FetchManifest(ctx context.Context) ([]ManifestEntry, error) {
 	script := `tell application "Notes"

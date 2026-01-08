@@ -2,22 +2,12 @@ import { useState, useCallback } from "react";
 import { trpc } from "../lib/trpc";
 import { KnowledgeGraph } from "../components/graph/KnowledgeGraph";
 import { EntityDetailDrawer } from "../components/entities/EntityDetailDrawer";
-
-const ENTITY_KINDS = [
-  "note",
-  "event",
-  "person",
-  "project",
-  "place",
-  "concept",
-] as const;
-
-type EntityKind = (typeof ENTITY_KINDS)[number];
+import { useEntityDrawer } from "../hooks/useEntityDrawer";
+import { ENTITY_KINDS, type EntityKind } from "../constants/entities";
 
 export function GraphPage() {
   const [selectedKinds, setSelectedKinds] = useState<EntityKind[]>([]);
-  const [selectedEntityId, setSelectedEntityId] = useState<string | null>(null);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawer = useEntityDrawer();
 
   const {
     data: graphData,
@@ -40,14 +30,12 @@ export function GraphPage() {
     );
   }, []);
 
-  const handleNodeClick = useCallback((nodeId: string) => {
-    setSelectedEntityId(nodeId);
-    setDrawerOpen(true);
-  }, []);
-
-  const handleCloseDrawer = useCallback(() => {
-    setDrawerOpen(false);
-  }, []);
+  const handleNodeClick = useCallback(
+    (nodeId: string) => {
+      drawer.open(nodeId);
+    },
+    [drawer]
+  );
 
   return (
     <div className="h-full flex flex-col">
@@ -69,6 +57,7 @@ export function GraphPage() {
         </div>
         <div className="flex-1" />
         <button
+          type="button"
           className="btn btn-sm btn-ghost"
           onClick={() => refetch()}
           disabled={isLoading}
@@ -133,7 +122,7 @@ export function GraphPage() {
                 <h3 className="font-bold">Failed to load graph</h3>
                 <div className="text-xs">{error.message}</div>
               </div>
-              <button className="btn btn-sm" onClick={() => refetch()}>
+              <button type="button" className="btn btn-sm" onClick={() => refetch()}>
                 Retry
               </button>
             </div>
@@ -176,9 +165,10 @@ export function GraphPage() {
 
       {/* Entity detail drawer */}
       <EntityDetailDrawer
-        entityId={selectedEntityId}
-        isOpen={drawerOpen}
-        onClose={handleCloseDrawer}
+        entityId={drawer.selectedEntityId}
+        isOpen={drawer.isOpen}
+        onClose={drawer.close}
+        onNavigateToEntity={drawer.navigateTo}
       />
     </div>
   );

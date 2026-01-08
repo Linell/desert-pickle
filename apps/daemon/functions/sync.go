@@ -64,7 +64,8 @@ func makeSyncHandler(a *app.App) func(ctx context.Context, input inngestgo.Input
 				case "deleted":
 					eventName = events.NoteDeleted
 				}
-				eventData = events.NoteEventData{
+
+					eventData = events.NoteEventData{
 					NoteID:   noteChange.ID,
 					Title:    noteChange.Title,
 					FolderID: noteChange.FolderID,

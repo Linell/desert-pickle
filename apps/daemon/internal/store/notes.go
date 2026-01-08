@@ -29,6 +29,8 @@ type Note struct {
 	Shared            bool
 	PasswordProtected bool
 	Locked            bool
+	Tags              *string // JSON array of tag strings
+	NoteLinks         *string // JSON array of note link objects
 }
 
 // NoteManifest is a lightweight representation for diffing.
@@ -61,8 +63,9 @@ func (db *DB) UpsertNote(ctx context.Context, n *Note) error {
 			id, title, body_html, body_plain, content_hash,
 			folder_id, folder_name, account,
 			created_at, modified_at, synced_at, deleted_at,
-			shared, password_protected, locked
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			shared, password_protected, locked,
+			tags, note_links
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET
 			title = excluded.title,
 			body_html = excluded.body_html,
@@ -77,13 +80,16 @@ func (db *DB) UpsertNote(ctx context.Context, n *Note) error {
 			deleted_at = excluded.deleted_at,
 			shared = excluded.shared,
 			password_protected = excluded.password_protected,
-			locked = excluded.locked
+			locked = excluded.locked,
+			tags = excluded.tags,
+			note_links = excluded.note_links
 	`
 	_, err := db.ExecContext(ctx, query,
 		n.ID, n.Title, n.BodyHTML, n.BodyPlain, n.ContentHash,
 		n.FolderID, n.FolderName, n.Account,
 		n.CreatedAt, n.ModifiedAt, n.SyncedAt, n.DeletedAt,
 		n.Shared, n.PasswordProtected, n.Locked,
+		n.Tags, n.NoteLinks,
 	)
 	return err
 }
@@ -102,8 +108,9 @@ func (tx *Tx) UpsertNote(ctx context.Context, n *Note) error {
 			id, title, body_html, body_plain, content_hash,
 			folder_id, folder_name, account,
 			created_at, modified_at, synced_at, deleted_at,
-			shared, password_protected, locked
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			shared, password_protected, locked,
+			tags, note_links
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET
 			title = excluded.title,
 			body_html = excluded.body_html,
@@ -118,13 +125,16 @@ func (tx *Tx) UpsertNote(ctx context.Context, n *Note) error {
 			deleted_at = excluded.deleted_at,
 			shared = excluded.shared,
 			password_protected = excluded.password_protected,
-			locked = excluded.locked
+			locked = excluded.locked,
+			tags = excluded.tags,
+			note_links = excluded.note_links
 	`
 	_, err := tx.ExecContext(ctx, query,
 		n.ID, n.Title, n.BodyHTML, n.BodyPlain, n.ContentHash,
 		n.FolderID, n.FolderName, n.Account,
 		n.CreatedAt, n.ModifiedAt, n.SyncedAt, n.DeletedAt,
 		n.Shared, n.PasswordProtected, n.Locked,
+		n.Tags, n.NoteLinks,
 	)
 	return err
 }
@@ -142,7 +152,8 @@ func (db *DB) GetNote(ctx context.Context, id string) (*Note, error) {
 		SELECT id, title, body_html, body_plain, content_hash,
 			folder_id, folder_name, account,
 			created_at, modified_at, synced_at, deleted_at,
-			shared, password_protected, locked
+			shared, password_protected, locked,
+			tags, note_links
 		FROM notes WHERE id = ?
 	`
 	var n Note
@@ -151,6 +162,7 @@ func (db *DB) GetNote(ctx context.Context, id string) (*Note, error) {
 		&n.FolderID, &n.FolderName, &n.Account,
 		&n.CreatedAt, &n.ModifiedAt, &n.SyncedAt, &n.DeletedAt,
 		&n.Shared, &n.PasswordProtected, &n.Locked,
+		&n.Tags, &n.NoteLinks,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, apperrors.ErrNoteNotFoundInDB
@@ -184,7 +196,8 @@ func (db *DB) GetActiveNotes(ctx context.Context) ([]Note, error) {
 		SELECT id, title, body_html, body_plain, content_hash,
 			folder_id, folder_name, account,
 			created_at, modified_at, synced_at, deleted_at,
-			shared, password_protected, locked
+			shared, password_protected, locked,
+			tags, note_links
 		FROM notes WHERE deleted_at IS NULL
 	`
 	rows, err := db.QueryContext(ctx, query)
@@ -201,6 +214,7 @@ func (db *DB) GetActiveNotes(ctx context.Context) ([]Note, error) {
 			&n.FolderID, &n.FolderName, &n.Account,
 			&n.CreatedAt, &n.ModifiedAt, &n.SyncedAt, &n.DeletedAt,
 			&n.Shared, &n.PasswordProtected, &n.Locked,
+			&n.Tags, &n.NoteLinks,
 		); err != nil {
 			return nil, err
 		}

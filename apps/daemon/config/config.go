@@ -116,7 +116,7 @@ func defaults() *Config {
 			Dev:   &devMode,
 		},
 		Sync: SyncConfig{
-			Cron: "*/5 * * * *",
+			Cron: "*/1 * * * *",
 		},
 		Write: WriteConfig{
 			MaxAppendBytes:  0, // unlimited
